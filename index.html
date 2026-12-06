@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4f55">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com; script-src 'self'">
+<title>3atr · تفعيل</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<style>
+:root{--acc:#7a9a1a;--dk:#1f4f55;--bad:#c0392b;--bg:#eef2e8;--card:#fff;--line:#dfe6d6;--mut:#6b7468}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;color:#1a1d1b;font-size:15px}
+header{background:var(--dk);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header b{font-size:18px}header .grow{flex:1}.sync{font-size:12px;opacity:.85}
+main{max-width:760px;margin:0 auto;padding:14px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #0001}
+h2{margin:0 0 10px;font-size:18px}label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
+input,textarea,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fafbf8}
+textarea{font-family:ui-monospace,monospace;font-size:13px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer;color:inherit}
+.pri{background:var(--acc);color:#fff;border:0}.dkb{background:var(--dk);color:#fff;border:0}.danger{color:var(--bad)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}.mut{color:var(--mut);font-size:13px}
+.code{font-family:ui-monospace,monospace;direction:ltr;text-align:left;word-break:break-all;background:#f2f5ee;border-radius:10px;padding:10px;font-size:14px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1}.tabs .on{background:var(--dk);color:#fff;border-color:var(--dk)}
+.it{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;align-items:center}.it:first-child{border-top:0}
+.pill{font-size:12px;border-radius:20px;padding:2px 9px;background:#eef2e8}
+video{width:100%;border-radius:12px;background:#000;max-height:50vh}
+.note{background:#fff7d6;border-radius:10px;padding:10px 12px;font-size:13px}.err{color:var(--bad);font-size:13px;min-height:18px}
+.qr svg{width:220px;height:220px;background:#fff;border-radius:10px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header><b>🔑 3atr</b><span id="htitle">تفعيل</span><span class="grow"></span><span class="sync" id="sync"></span><button class="btn" id="lang" style="padding:6px 10px;background:transparent;color:#fff;border-color:#ffffff55">FR</button></header>
+<main id="app"></main>
+<script src="qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
