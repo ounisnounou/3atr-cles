@@ -36,10 +36,10 @@
   let SIGN = null; // the private key, only in memory while the app is open
   const pubOf = async (pkcs8) => { const k = await crypto.subtle.importKey('pkcs8', pkcs8, { name: 'Ed25519' }, true, ['sign']); const jwk = await crypto.subtle.exportKey('jwk', k); return { key: k, pub: jwk.x.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (jwk.x.length % 4)) % 4) }; };
 
-  async function makeKey(machineCode) {
+  async function makeKey(machineCode, branches) {
     const m = unb32(machineCode); if (!m || m.length < 8) throw new Error(L('رمز الحاسوب غير صحيح', 'Code PC invalide'));
     const p = new Uint8Array(12); p[0] = 1; p.set(m.subarray(0, 8), 1);
-    const day = Math.floor((Date.now() - EPOCH) / 864e5); p[9] = day >> 8; p[10] = day & 255; p[11] = 0;
+    const day = Math.floor((Date.now() - EPOCH) / 864e5); p[9] = day >> 8; p[10] = day & 255; p[11] = Math.max(0, Math.min(255, Math.trunc(branches) || 0));
     const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, SIGN, p));
     const all = new Uint8Array(76); all.set(p); all.set(sig, 12);
     return '3ATR-' + group(b32(all), 6);
@@ -92,7 +92,7 @@
     if (!SIGN) return unlock(box);
     const tabs = `<div class="tabs"><button class="btn ${cur === 'new' ? 'on' : ''}" data-t="new">＋ ${L('تفعيل جديد', 'Nouvelle activation')}</button><button class="btn ${cur === 'list' ? 'on' : ''}" data-t="list">📋 ${L('السجل', 'Registre')} (${reg().filter((x) => !x.del).length})</button><button class="btn ${cur === 'cfg' ? 'on' : ''}" data-t="cfg">⚙</button></div>`;
     app.innerHTML = tabs + `<div id="body"></div>`;
-    app.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { cur = b.dataset.t; lastKey = null; draw(); }));
+    app.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { cur = b.dataset.t; lastKey = null; pre = null; draw(); }));
     ({ new: screenNew, list: screenList, cfg: screenCfg })[cur]($('#body'));
   }
 
@@ -135,22 +135,26 @@
     $('#uok').onclick = go; $('#u').onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('#u').focus();
   }
 
+  let pre = null; // a customer chosen in the register to make a new key (more branches)
   function screenNew(el) {
     if (lastKey) {
       const r = lastKey;
       const wa = r.phone ? `https://wa.me/${r.phone.replace(/\D/g, '').replace(/^0/, '213')}?text=${encodeURIComponent(r.key)}` : `https://wa.me/?text=${encodeURIComponent(r.key)}`;
       el.innerHTML = `<div class="card"><h2>✅ ${L('المفتاح جاهز', 'Clé prête')} · ${esc(r.name)}</h2><div class="code" id="k">${esc(r.key)}</div>
-        <div class="row" style="margin-top:10px"><button class="btn pri" id="cp">📋 ${L('نسخ', 'Copier')}</button><a class="btn" style="color:#1c9c4f;text-decoration:none" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a><span class="grow"></span><button class="btn" id="again">＋ ${L('تفعيل آخر', 'Autre activation')}</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn pri" id="cp">📋 ${L('نسخ', 'Copier')}</button><a class="btn" style="color:#1c9c4f;text-decoration:none" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a><span class="grow"></span><button class="btn" id="chg">✎ ${L('تغيير عدد الفروع', 'Changer les magasins')}</button><button class="btn" id="again">＋ ${L('تفعيل آخر', 'Autre activation')}</button></div>
+        <p class="mut">${L('الفروع', 'Magasins en plus')} : <b>${r.branches ?? 0}</b></p>
         <p class="mut">${L('الزبون يلصق هذا المفتاح في «عطر» ← تفعيل.', 'Le client colle cette clé dans 3atr → Activer.')}</p></div>`;
       $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(r.key); $('#cp').textContent = '✓'; } catch {} };
       $('#again').onclick = () => { lastKey = null; draw(); };
+      const ch = $('#chg'); if (ch) ch.onclick = () => { pre = r; lastKey = null; draw(); };
       return;
     }
     el.innerHTML = `<div class="card"><h2>${L('تفعيل حاسوب', 'Activer un ordinateur')}</h2>
       <button class="btn dkb" id="sc" style="width:100%;justify-content:center;padding:14px">📷 ${L('مسح QR من شاشة «عطر»', 'Scanner le QR sur l\'écran de 3atr')}</button><div id="cam" style="margin-top:10px"></div>
-      <label>${L('رمز الحاسوب', 'Code PC')} *</label><input id="m" dir="ltr" placeholder="XXXXX-XXXXX-XXX" autocomplete="off" style="font-family:monospace;letter-spacing:1px">
-      <label>${L('اسم الزبون / المحل', 'Client / magasin')} *</label><input id="n" dir="auto">
-      <div class="row"><div class="grow"><label>${L('الهاتف', 'Téléphone')}</label><input id="ph" dir="ltr" inputmode="tel"></div><div class="grow"><label>${L('المبلغ (دج)', 'Montant (DA)')}</label><input id="am" inputmode="decimal" dir="ltr"></div></div>
+      <label>${L('رمز الحاسوب', 'Code PC')} *</label><input id="m" dir="ltr" placeholder="XXXXX-XXXXX-XXX" autocomplete="off" style="font-family:monospace;letter-spacing:1px" value="${esc(pre?.machine || '')}">
+      <label>${L('اسم الزبون / المحل', 'Client / magasin')} *</label><input id="n" dir="auto" value="${esc(pre?.name || '')}">
+      <label>${L('عدد الفروع (إضافة للمحل الرئيسي)', 'Nombre de magasins en plus du principal')}</label><input id="br" type="number" min="0" max="50" value="${esc(pre?.branches ?? 0)}" dir="ltr" style="max-width:140px">
+      <div class="row"><div class="grow"><label>${L('الهاتف', 'Téléphone')}</label><input id="ph" dir="ltr" inputmode="tel" value="${esc(pre?.phone || '')}"></div><div class="grow"><label>${L('المبلغ (دج)', 'Montant (DA)')}</label><input id="am" inputmode="decimal" dir="ltr"></div></div>
       <label>${L('ملاحظة', 'Note')}</label><input id="no" dir="auto">
       <div class="err" id="e"></div><button class="btn pri" id="go" style="width:100%;justify-content:center;padding:14px">🔑 ${L('صنع المفتاح', 'Générer la clé')}</button></div>`;
     $('#sc').onclick = () => scan($('#cam'), (t) => {
@@ -162,10 +166,11 @@
       if (machine.replace(/-/g, '').length !== 13) return ($('#e').textContent = L('رمز الحاسوب: 13 حرفا', 'Code PC : 13 caractères'));
       if (!name) return ($('#e').textContent = L('اكتب اسم الزبون', 'Indiquez le client'));
       try {
-        const key = await makeKey(machine);
+        const branches = Math.max(0, Math.trunc(Number($('#br').value)) || 0);
+        const key = await makeKey(machine, branches);
         const old = reg().find((x) => x.machine === machine && !x.del);
-        const rec = { id: old?.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), machine, name, phone: $('#ph').value.trim(), amount: Number(String($('#am').value).replace(',', '.')) || 0, note: $('#no').value.trim(), key, type: 'perm', date: new Date().toISOString().slice(0, 16).replace('T', ' '), dev: LS.get('dev', navigator.userAgent.includes('Mobile') ? 'phone' : 'pc'), upd: Date.now() };
-        saveReg(merge(reg(), [rec])); lastKey = rec; draw(); sync(true);
+        const rec = { id: old?.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), machine, name, phone: $('#ph').value.trim(), amount: (old?.amount || 0) + (Number(String($('#am').value).replace(',', '.')) || 0), note: $('#no').value.trim(), key, branches, type: 'perm', date: new Date().toISOString().slice(0, 16).replace('T', ' '), dev: LS.get('dev', navigator.userAgent.includes('Mobile') ? 'phone' : 'pc'), upd: Date.now() };
+        saveReg(merge(reg(), [rec])); lastKey = rec; pre = null; draw(); sync(true);
       } catch (e) { $('#e').textContent = e.message; }
     };
   }
@@ -177,7 +182,7 @@
     const sum = all.reduce((a, x) => a + (x.amount || 0), 0);
     el.innerHTML = `<div class="card"><div class="row"><input id="q" placeholder="${L('بحث…', 'Rechercher…')}" value="${esc(q)}" class="grow" style="width:auto"><button class="btn" id="sy">⟳</button></div>
       <div class="mut" style="margin:8px 0">${all.length} ${L('حاسوب مفعّل', 'ordinateurs activés')} · ${sum.toLocaleString('fr-FR')} DA</div>
-      ${list.map((x) => `<div class="it"><div class="grow"><b>${esc(x.name)}</b> <span class="pill">${esc(x.dev || '')}</span><div class="mut" dir="ltr" style="text-align:start">${esc(x.machine)} · ${esc(x.date)}${x.phone ? ' · ' + esc(x.phone) : ''}</div>${x.note ? `<div class="mut">${esc(x.note)}</div>` : ''}</div>
+      ${list.map((x) => `<div class="it"><div class="grow"><b>${esc(x.name)}</b> <span class="pill">${esc(x.dev || '')}</span> <span class="pill">🏬 ${1 + (x.branches || 0)}</span><div class="mut" dir="ltr" style="text-align:start">${esc(x.machine)} · ${esc(x.date)}${x.phone ? ' · ' + esc(x.phone) : ''}</div>${x.note ? `<div class="mut">${esc(x.note)}</div>` : ''}</div>
         <div style="text-align:end"><b>${x.amount ? x.amount.toLocaleString('fr-FR') + ' DA' : ''}</b><div class="row" style="justify-content:flex-end;margin-top:4px"><button class="btn" data-k="${esc(x.id)}" style="padding:6px 10px">🔑</button><button class="btn danger" data-d="${esc(x.id)}" style="padding:6px 10px">✕</button></div></div></div>`).join('') || `<div class="mut">${L('لا شيء', 'Rien')}</div>`}</div>`;
     $('#q').oninput = (e) => { LS.set('q', e.target.value); const p = e.target.selectionStart; draw(); const i = $('#q'); i.focus(); i.setSelectionRange(p, p); };
     $('#sy').onclick = () => sync();
