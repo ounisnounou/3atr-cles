@@ -132,7 +132,7 @@
   function unlock(box) {
     app.innerHTML = `<div class="card" style="max-width:420px;margin:30px auto"><h2>🔒 ${L('افتح التطبيق', 'Déverrouiller')}</h2><label>${L('الكود', 'Code')}</label><input id="u" type="password" inputmode="numeric" autofocus><div class="err" id="ue"></div><button class="btn pri" id="uok" style="width:100%;justify-content:center">${L('فتح', 'Ouvrir')}</button></div>`;
     const go = async () => { try { const pk = await unlockKey(box, $('#u').value); SIGN = (await pubOf(pk)).key; draw(); sync(true); } catch { $('#ue').textContent = L('كود خاطئ', 'Code faux'); $('#u').value = ''; } };
-    $('#uok').onclick = go; $('#u').onkeydown = (e) => e.key === 'Enter' && go(); $('#u').focus();
+    $('#uok').onclick = go; $('#u').onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('#u').focus();
   }
 
   function screenNew(el) {
